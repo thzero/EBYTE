@@ -182,7 +182,8 @@ class EBYTE {
 
 public:
 
-	EBYTE(Stream *s, uint8_t PIN_M0 = 4, uint8_t PIN_M1 = 5, uint8_t PIN_AUX = 6);
+	EBYTE();
+	EBYTE(Stream *s, uint8_t PIN_M0 = 4, uint8_t PIN_M1 = 5, uint8_t PIN_AUX = 6, Stream *td = nullptr);
 
 	// code to initialize the library
 	// this method reads all parameters from the module and stores them in memory
@@ -191,7 +192,8 @@ public:
 	// ALL parameters must be sent even if only one option is changed--hence get all parameters initially
 	// so you know what the non changed parameters are know for resending back
 
-	bool init(uint8_t Attempts = 5);
+	bool init(uint8_t Attempts = 5, Stream *td = nullptr);
+	bool init(Stream *s, uint8_t PIN_M0 = 4, uint8_t PIN_M1 = 5, uint8_t PIN_AUX = 6, Stream *td = nullptr, uint8_t Attempts = 5);
 	
 	// methods to set modules working parameters NOTHING WILL BE SAVED UNLESS SaveParameters() is called
 	void SetMode(uint8_t mode = EBYTE_MODE_NORMAL);
@@ -318,7 +320,7 @@ private:
 	uint8_t _Version;
 	uint8_t _Features;
 	uint8_t _buf;
-
+	
 };
 
 #endif

@@ -51,7 +51,11 @@
 create the transciever object
 */
 
-EBYTE::EBYTE(Stream *s, uint8_t PIN_M0, uint8_t PIN_M1, uint8_t PIN_AUX)
+EBYTE::EBYTE()
+{
+}
+
+EBYTE::EBYTE(Stream *s, uint8_t PIN_M0, uint8_t PIN_M1, uint8_t PIN_AUX, Stream *td)
 
 {
 
@@ -59,26 +63,56 @@ EBYTE::EBYTE(Stream *s, uint8_t PIN_M0, uint8_t PIN_M1, uint8_t PIN_AUX)
 	_M0 = PIN_M0;
 	_M1 = PIN_M1;
 	_AUX = PIN_AUX;
+	_TD = td;
 
 		
 }
 
 /*
-Initialize the unit--basicall this reads the modules parameters and stores the parameters
+Initialize the unit--basically this reads the modules parameters and stores the parameters
 for potential future module programming
 */
 
-bool EBYTE::init(uint8_t Attempts) {
+bool EBYTE::init(Stream *s, uint8_t PIN_M0 = 4, uint8_t PIN_M1 = 5, uint8_t PIN_AUX = 6, Stream *td = nullptr, uint8_t Attempts = 5)
+{
+	_s = s;
+	_M0 = PIN_M0;
+	_M1 = PIN_M1;
+	_AUX = PIN_AUX;
+
+	return init(Attempts, td);
+}
+
+/*
+Initialize the unit--basically this reads the modules parameters and stores the parameters
+for potential future module programming
+*/
+
+bool EBYTE::init(uint8_t Attempts, Stream *td) {
 
 	bool ok = true;
 
+if (_TD != nullptr) {
+	_TD->print(F("EBYTE::init._AUX: "));
+	_TD->println(_AUX);
+	_TD->print(F("EBYTE::init._M0: "));
+	_TD->println(_M0);
+	_TD->print(F("EBYTE::init._M1: "));
+	_TD->println(_M1);
+}
 	pinMode(_AUX, INPUT);
 	pinMode(_M0, OUTPUT);
 	pinMode(_M1, OUTPUT);
 
 	_Attempts = Attempts;
+	_TD = td;
 	
 	delay(PIN_RECOVER);
+
+if (_TD != nullptr) {
+	_TD->print(F("EBYTE::init.attempts: "));
+	_TD->println(_Attempts);
+}
 	
 	if (_Attempts < 1){
 		_Attempts = 1;
@@ -87,21 +121,32 @@ bool EBYTE::init(uint8_t Attempts) {
 		_Attempts = 10;
 	}
 
-	SetMode(EBYTE_MODE_NORMAL);
-
 	// first get the module data (must be called first for some odd reason
 	ok = ReadModelData();
+if (_TD != nullptr) {
+	_TD->print(F("EBYTE::init.ReadModelData: "));
+	_TD->println(ok);
+}
 
 	if (!ok) {
 		return false;
 	}
 	// now get parameters to put unit defaults into the class variables
 	ok = ReadParameters();
+if (_TD != nullptr) {
+	_TD->print(F("EBYTE::ReadParameters.ok: "));
+	_TD->println(ok);
+}
 	
-
 	if (!ok) {
 		return false;
 	}
+
+if (_TD != nullptr) {
+	_TD->print(F("EBYTE::init.EBYTE_MODE_NORMAL: "));
+	_TD->println(EBYTE_MODE_NORMAL);
+}
+	SetMode(EBYTE_MODE_NORMAL);
 
 	return true;
 }
@@ -511,25 +556,26 @@ void EBYTE::SaveParameters(uint8_t val) {
 	SetMode(MODE_PROGRAM);
 	/*
 	ClearBuffer();
-
 	
-	Serial.print("val: ");
-	Serial.println(val);
+	if (_TD != nullptr) {
+		_TD->print(F("val: "));
+		_TD->println(val);
 
-	Serial.print("_AddressHigh: ");
-	Serial.println(_AddressHigh);
+		_TD->print((F("_AddressHigh: "));
+		_TD->println(_AddressHigh);
 
-	Serial.print("_AddressLow: ");
-	Serial.println(_AddressLow);
+		_TD->print((F("_AddressLow: "));
+		_TD->println(_AddressLow);
 
-	Serial.print("_Speed: ");
-	Serial.println(_Speed);
+		_TD->print((F("_Speed: "));
+		_TD->println(_Speed);
 
-	Serial.print("_Channel: ");
-	Serial.println(_Channel);
+		_TD->print((F("_Channel: "));
+		_TD->println(_Channel);
 
-	Serial.print("_Options: ");
-	Serial.println(_Options);
+		_TD->print((F("_Options: "));
+		_TD->println(_Options);
+	}
 	*/
 
 
@@ -566,11 +612,11 @@ void EBYTE::PrintParameters() {
 	_OptionFEC = (_Options & 0X07) >> 2;
 	_OptionPower = (_Options & 0X03);
 
-	Serial.println("----------------------------------------");
+	Serial.println(F("----------------------------------------"));
 	Serial.print(F("Model no.: "));  Serial.println(_Model, HEX);
 	Serial.print(F("Version  : "));  Serial.println(_Version, HEX);
 	Serial.print(F("Features : "));  Serial.println(_Features, HEX);
-	Serial.println(F(" "));
+	Serial.println();
 	Serial.print(F("Mode (HEX/DEC/BIN): "));  Serial.print(_Save, HEX); Serial.print(F("/"));  Serial.print(_Save, DEC); Serial.print(F("/"));  Serial.println(_Save, BIN);
 	Serial.print(F("AddH (HEX/DEC/BIN): "));  Serial.print(_AddressHigh, HEX); Serial.print(F("/")); Serial.print(_AddressHigh, DEC); Serial.print(F("/"));  Serial.println(_AddressHigh, BIN);
 	Serial.print(F("AddL (HEX/DEC/BIN): "));  Serial.print(_AddressLow, HEX); Serial.print(F("/")); Serial.print(_AddressLow, DEC); Serial.print(F("/"));  Serial.println(_AddressLow, BIN);
@@ -578,7 +624,7 @@ void EBYTE::PrintParameters() {
 	Serial.print(F("Chan (HEX/DEC/BIN): "));  Serial.print(_Channel, HEX); Serial.print(F("/")); Serial.print(_Channel, DEC); Serial.print(F("/"));  Serial.println(_Channel, BIN);
 	Serial.print(F("Optn (HEX/DEC/BIN): "));  Serial.print(_Options, HEX); Serial.print(F("/")); Serial.print(_Options, DEC); Serial.print(F("/"));  Serial.println(_Options, BIN);
 	Serial.print(F("Addr (HEX/DEC/BIN): "));  Serial.print(GetAddress(), HEX); Serial.print(F("/")); Serial.print(GetAddress(), DEC); Serial.print(F("/"));  Serial.println(GetAddress(), BIN);
-	Serial.println(F(" "));
+	Serial.println();
 	Serial.print(F("SpeedParityBit (HEX/DEC/BIN)    : "));  Serial.print(_ParityBit, HEX); Serial.print(F("/"));  Serial.print(_ParityBit, DEC); Serial.print(F("/"));  Serial.println(_ParityBit, BIN);
 	Serial.print(F("SpeedUARTDataRate (HEX/DEC/BIN) : "));  Serial.print(_UARTDataRate, HEX); Serial.print(F("/"));  Serial.print(_UARTDataRate, DEC); Serial.print(F("/"));  Serial.println(_UARTDataRate, BIN);
 	Serial.print(F("SpeedAirDataRate (HEX/DEC/BIN)  : "));  Serial.print(_AirDataRate, HEX); Serial.print(F("/"));  Serial.print(_AirDataRate, DEC); Serial.print(F("/"));  Serial.println(_AirDataRate, BIN);
@@ -588,7 +634,7 @@ void EBYTE::PrintParameters() {
 	Serial.print(F("OptionFEC (HEX/DEC/BIN)         : "));  Serial.print(_OptionFEC, HEX); Serial.print(F("/"));  Serial.print(_OptionFEC, DEC); Serial.print(F("/"));  Serial.println(_OptionFEC, BIN);
 	Serial.print(F("OptionPower (HEX/DEC/BIN)       : "));  Serial.print(_OptionPower, HEX); Serial.print(F("/"));  Serial.print(_OptionPower, DEC); Serial.print(F("/"));  Serial.println(_OptionPower, BIN);
 
-	Serial.println("----------------------------------------");
+	Serial.println(F("----------------------------------------"));
 
 }
 
@@ -605,39 +651,105 @@ bool EBYTE::ReadParameters() {
 	_Params[4] = 0;
 	_Params[5] = 0;
 
+	if (_TD != nullptr) {
+		_TD->print(F("EBYTE::ReadParameters.MODE_PROGRAM: "));
+		_TD->println(MODE_PROGRAM);
+	}
 	SetMode(MODE_PROGRAM);
 
-	_s->write(0xC1);
-	_s->write(0xC1);
-	_s->write(0xC1);
-	_s->readBytes((uint8_t*)&_Params, (uint8_t) sizeof(_Params));
+	bool found = false;
 
-	_Save = _Params[0];
-	_AddressHigh = _Params[1];
-	_AddressLow = _Params[2];
-	_Speed = _Params[3];
-	_Channel = _Params[4];
-	_Options = _Params[5];
+	// i'm not terribly sure this is the best way to retry
+	// may need to set the mode back to normal first....
+	for (int i = 0; i < _Attempts; i++){	
+		Serial.print(F("...attempt "));
+		Serial.println(i);
+		Serial.print(F("..."));
 
-	_Address =  (_AddressHigh << 8) | (_AddressLow);
-	_ParityBit = (_Speed & 0XC0) >> 6;
-	_UARTDataRate = (_Speed & 0X38) >> 3;
-	_AirDataRate = _Speed & 0X07;
+		_s->write(0xC1);
+		_s->write(0xC1);
+		_s->write(0xC1);
+		_s->readBytes((uint8_t*)&_Params, (uint8_t) sizeof(_Params));
 
-	_OptionTrans = (_Options & 0X80) >> 7;
-	_OptionPullup = (_Options & 0X40) >> 6;
-	_OptionWakeup = (_Options & 0X38) >> 3;
-	_OptionFEC = (_Options & 0X07) >> 2;
-	_OptionPower = (_Options & 0X03);
-	
-	SetMode(EBYTE_MODE_NORMAL);
+		_Save = _Params[0];
+		if (_TD != nullptr) {
+			_TD->print(F("EBYTE::ReadParameters._Save: "));
+			_TD->print(_Save);
+			_TD->print(F(" ="));
+			_TD->println(0xC0);
+		}
 
-	if (0xC0 != _Params[0]){
-		return false;
+		// if (0xC0 == _Params[0]){
+		if (0xC0 == _Save) {
+			found = true;
+
+			_AddressHigh = _Params[1];
+			_AddressLow = _Params[2];
+			_Speed = _Params[3];
+			_Channel = _Params[4];
+			_Options = _Params[5];
+			if (_TD != nullptr) {
+				_TD->print(F("EBYTE::ReadParameters._AddressHigh: "));
+				_TD->println(_AddressHigh);
+				_TD->print(F("EBYTE::ReadParameters._AddressLow: "));
+				_TD->println(_AddressLow);
+				_TD->print(F("EBYTE::ReadParameters._Speed: "));
+				_TD->println(_Speed);
+				_TD->print(F("EBYTE::ReadParameters._Channel: "));
+				_TD->println(_Channel);
+				_TD->print(F("EBYTE::ReadParameters._Options: "));
+				_TD->println(_Options);
+			}
+
+			_Address =  (_AddressHigh << 8) | (_AddressLow);
+			_ParityBit = (_Speed & 0XC0) >> 6;
+			_UARTDataRate = (_Speed & 0X38) >> 3;
+			_AirDataRate = _Speed & 0X07;
+			if (_TD != nullptr) {
+				_TD->print(F("EBYTE::ReadParameters._Address: "));
+				_TD->println(_Address);
+				_TD->print(F("EBYTE::ReadParameters._ParityBit: "));
+				_TD->println(_ParityBit);
+				_TD->print(F("EBYTE::ReadParameters._UARTDataRate: "));
+				_TD->println(_UARTDataRate);
+				_TD->print(F("EBYTE::ReadParameters._AirDataRate: "));
+				_TD->println(_AirDataRate);
+			}
+
+			_OptionTrans = (_Options & 0X80) >> 7;
+			_OptionPullup = (_Options & 0X40) >> 6;
+			_OptionWakeup = (_Options & 0X38) >> 3;
+			_OptionFEC = (_Options & 0X07) >> 2;
+			_OptionPower = (_Options & 0X03);
+			if (_TD != nullptr) {
+				_TD->print(F("EBYTE::ReadParameters._OptionTrans: "));
+				_TD->println(_OptionTrans);
+				_TD->print(F("EBYTE::ReadParameters._OptionPullup: "));
+				_TD->println(_OptionPullup);
+				_TD->print(F("EBYTE::ReadParameters._OptionWakeup: "));
+				_TD->println(_OptionWakeup);
+				_TD->print(F("EBYTE::ReadParameters._OptionFEC: "));
+				_TD->println(_OptionFEC);
+				_TD->print(F("EBYTE::ReadParameters._OptionPower: "));
+				_TD->println(_OptionPower);
+			}
+			break;
+		}
+
+		delay(100);
 	}
 
-	return true;
-	
+	if (_TD != nullptr) {
+		_TD->print(F("EBYTE::ReadParameters.EBYTE_MODE_NORMAL: "));
+		_TD->println(EBYTE_MODE_NORMAL);
+	}
+	SetMode(EBYTE_MODE_NORMAL);
+
+	if (_TD != nullptr) {
+		_TD->print(F("EBYTE::ReadParameters.found: "));
+		_TD->println(found);
+	}
+	return found;
 }
 
 
@@ -651,73 +763,79 @@ bool EBYTE::ReadModelData() {
 	_Params[5] = 0;
 	
 	bool found = false;
-	int i = 0;
-	
-	SetMode(MODE_PROGRAM);
-	_s->write(0xC3);
-	_s->write(0xC3);
-	_s->write(0xC3);
-	_s->readBytes((uint8_t*)& _Params, (uint8_t) sizeof(_Params));
-	_Save = _Params[0];	
-	_Model = _Params[1];
-	_Version = _Params[2];
-	_Features = _Params[3];	
-	SetMode(EBYTE_MODE_NORMAL);
-	
-	//Serial.print("_Params[0] ");Serial.println(_Save);
-	//Serial.print("_Params[1] ");Serial.println(_Model);
-	//Serial.print("_Params[2] ");Serial.println(_Version);
-	//Serial.print("_Params[3] ");Serial.println(_Features);
-	
-		
-	if (0xC3 != _Save) {
-		
-	
-		// i'm not terribly sure this is the best way to retry
-		// may need to set the mode back to normal first....
-		for (i = 0; i < _Attempts; i++){	
-			SetMode(MODE_PROGRAM);
-			_Params[0] = 0;
-			_Params[1] = 0;
-			_Params[2] = 0;
-			_Params[3] = 0;
-			_Params[4] = 0;
-			_Params[5] = 0;
+	// int i = 0;
 
-			_s->write(0xC3);
-			_s->write(0xC3);
-			_s->write(0xC3);
+	if (_TD != nullptr) {
+		_TD->print(F("EBYTE::ReadModelData.MODE_PROGRAM: "));
+		_TD->println(MODE_PROGRAM);
+	}
+	SetMode(MODE_PROGRAM);
 	
-			_s->readBytes((uint8_t*)& _Params, (uint8_t) sizeof(_Params));
-			_Save = _Params[0];	
+	// i'm not terribly sure this is the best way to retry
+	// may need to set the mode back to normal first....
+	for (int i = 0; i < _Attempts; i++){	
+		// SetMode(MODE_PROGRAM);
+		Serial.print(F("...attempt "));
+		Serial.println(i);
+		Serial.print(F("..."));
+		
+		_Params[0] = 0;
+		_Params[1] = 0;
+		_Params[2] = 0;
+		_Params[3] = 0;
+		_Params[4] = 0;
+		_Params[5] = 0;
+
+		_s->write(0xC3);
+		_s->write(0xC3);
+		_s->write(0xC3);
+
+		_s->readBytes((uint8_t*)& _Params, (uint8_t) sizeof(_Params));
+
+		_Save = _Params[0];	
+		if (_TD != nullptr) {
+			_TD->print(F("EBYTE::ReadModelData._Save: "));
+			_TD->print(_Save);
+			_TD->print(F(" ="));
+			_TD->println(0xC3);
+		}
+		
+		// if (0xC3 == _Params[0]){
+		if (0xC3 == _Save) {
+			found = true;
+			
 			_Model = _Params[1];
 			_Version = _Params[2];
 			_Features = _Params[3];	
-			SetMode(EBYTE_MODE_NORMAL);
-			//Serial.print("_Attempts ");Serial.println(_Attempts);
-			//Serial.print("_Params[0] ");Serial.println(_Params[0]);
-			//Serial.print("_Params[1] ");Serial.println(_Params[1]);
-			//Serial.print("_Params[2] ");Serial.println(_Params[2]);
-			//Serial.print("_Params[3] ");Serial.println(_Params[3]);
-			//Serial.print("_Params[4] ");Serial.println(_Params[4]);
-			//Serial.print("_Params[5] ");Serial.println(_Params[5]);
-			
-			
-			if (0xC3 == _Params[0]){
-				found = true;
-				break;
+			// SetMode(EBYTE_MODE_NORMAL);
+			if (_TD != nullptr) {
+				_TD->print(F("EBYTE::ReadModelData._Save: "));
+				_TD->println(_Save);
+				_TD->print(F("EBYTE::ReadModelData._Model: "));
+				_TD->println(_Model);
+				_TD->print(F("EBYTE::ReadModelData._Version: "));
+				_TD->println(_Version);
+				_TD->print(F("EBYTE::ReadModelData._Features: "));
+				_TD->println(_Features);
 			}
-
-			delay(100);
-
+			
+			break;
 		}
-	}
-	else {
-		found = true;
+
+		delay(100);
+
 	}
 
+	if (_TD != nullptr) {
+		_TD->print(F("EBYTE::ReadModelData.EBYTE_MODE_NORMAL: "));
+		_TD->println(EBYTE_MODE_NORMAL);
+	}
 	SetMode(EBYTE_MODE_NORMAL);
 
+	if (_TD != nullptr) {
+		_TD->print(F("EBYTE::ReadModelData.found: "));
+		_TD->println(found);
+	}
 	return found;
 	
 }

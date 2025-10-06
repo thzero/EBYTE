@@ -308,7 +308,7 @@ private:
 	
 	// individual variables for all the options
 	uint8_t _ParityBit;
-	uint8_t _UARTDataRate;
+	uint8_t _UARTBaudRate;
 	uint8_t _AirDataRate;
 	uint8_t _OptionTrans;
 	uint8_t _OptionPullup;

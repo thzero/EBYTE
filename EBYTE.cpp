@@ -92,14 +92,14 @@ bool EBYTE::init(uint8_t Attempts, Stream *td) {
 
 	bool ok = true;
 
-if (_TD != nullptr) {
-	_TD->print(F("EBYTE::init._AUX: "));
-	_TD->println(_AUX);
-	_TD->print(F("EBYTE::init._M0: "));
-	_TD->println(_M0);
-	_TD->print(F("EBYTE::init._M1: "));
-	_TD->println(_M1);
-}
+	if (_TD != nullptr) {
+		_TD->print(F("EBYTE::init._AUX: "));
+		_TD->println(_AUX);
+		_TD->print(F("EBYTE::init._M0: "));
+		_TD->println(_M0);
+		_TD->print(F("EBYTE::init._M1: "));
+		_TD->println(_M1);
+	}
 	pinMode(_AUX, INPUT);
 	pinMode(_M0, OUTPUT);
 	pinMode(_M1, OUTPUT);
@@ -109,10 +109,10 @@ if (_TD != nullptr) {
 	
 	delay(PIN_RECOVER);
 
-if (_TD != nullptr) {
-	_TD->print(F("EBYTE::init.attempts: "));
-	_TD->println(_Attempts);
-}
+	if (_TD != nullptr) {
+		_TD->print(F("EBYTE::init.attempts: "));
+		_TD->println(_Attempts);
+	}
 	
 	if (_Attempts < 1){
 		_Attempts = 1;
@@ -123,29 +123,29 @@ if (_TD != nullptr) {
 
 	// first get the module data (must be called first for some odd reason
 	ok = ReadModelData();
-if (_TD != nullptr) {
-	_TD->print(F("EBYTE::init.ReadModelData: "));
-	_TD->println(ok);
-}
+	if (_TD != nullptr) {
+		_TD->print(F("EBYTE::init.ReadModelData: "));
+		_TD->println(ok);
+	}
 
 	if (!ok) {
 		return false;
 	}
 	// now get parameters to put unit defaults into the class variables
 	ok = ReadParameters();
-if (_TD != nullptr) {
-	_TD->print(F("EBYTE::ReadParameters.ok: "));
-	_TD->println(ok);
-}
+	if (_TD != nullptr) {
+		_TD->print(F("EBYTE::ReadParameters.ok: "));
+		_TD->println(ok);
+	}
 	
 	if (!ok) {
 		return false;
 	}
 
-if (_TD != nullptr) {
-	_TD->print(F("EBYTE::init.EBYTE_MODE_NORMAL: "));
-	_TD->println(EBYTE_MODE_NORMAL);
-}
+	if (_TD != nullptr) {
+		_TD->print(F("EBYTE::init.EBYTE_MODE_NORMAL: "));
+		_TD->println(EBYTE_MODE_NORMAL);
+	}
 	SetMode(EBYTE_MODE_NORMAL);
 
 	return true;
@@ -514,12 +514,12 @@ set the UART baud rate
 */
 
 void EBYTE::SetUARTBaudRate(uint8_t val) {
-	_UARTDataRate = val;
+	_UARTBaudRate = val;
 	BuildSpeedByte();
 }
 
 uint8_t EBYTE::GetUARTBaudRate() {
-	return _UARTDataRate;
+	return _UARTBaudRate;
 }
 
 /*
@@ -527,7 +527,7 @@ method to build the byte for programming (notice it's a collection of a few vari
 */
 void EBYTE::BuildSpeedByte() {
 	_Speed = 0;
-	_Speed = ((_ParityBit & 0xFF) << 6) | ((_UARTDataRate & 0xFF) << 3) | (_AirDataRate & 0xFF);
+	_Speed = ((_ParityBit & 0xFF) << 6) | ((_UARTBaudRate & 0xFF) << 3) | (_AirDataRate & 0xFF);
 
 }
 
@@ -603,7 +603,7 @@ and any method updates the variables
 void EBYTE::PrintParameters() {
 
 	_ParityBit = (_Speed & 0XC0) >> 6;
-	_UARTDataRate = (_Speed & 0X38) >> 3;
+	_UARTBaudRate = (_Speed & 0X38) >> 3;
 	_AirDataRate = _Speed & 0X07;
 
 	_OptionTrans = (_Options & 0X80) >> 7;
@@ -626,7 +626,7 @@ void EBYTE::PrintParameters() {
 	Serial.print(F("Addr (HEX/DEC/BIN): "));  Serial.print(GetAddress(), HEX); Serial.print(F("/")); Serial.print(GetAddress(), DEC); Serial.print(F("/"));  Serial.println(GetAddress(), BIN);
 	Serial.println();
 	Serial.print(F("SpeedParityBit (HEX/DEC/BIN)    : "));  Serial.print(_ParityBit, HEX); Serial.print(F("/"));  Serial.print(_ParityBit, DEC); Serial.print(F("/"));  Serial.println(_ParityBit, BIN);
-	Serial.print(F("SpeedUARTDataRate (HEX/DEC/BIN) : "));  Serial.print(_UARTDataRate, HEX); Serial.print(F("/"));  Serial.print(_UARTDataRate, DEC); Serial.print(F("/"));  Serial.println(_UARTDataRate, BIN);
+	Serial.print(F("SpeedUARTBaudRate (HEX/DEC/BIN) : "));  Serial.print(_UARTBaudRate, HEX); Serial.print(F("/"));  Serial.print(_UARTBaudRate, DEC); Serial.print(F("/"));  Serial.println(_UARTBaudRate, BIN);
 	Serial.print(F("SpeedAirDataRate (HEX/DEC/BIN)  : "));  Serial.print(_AirDataRate, HEX); Serial.print(F("/"));  Serial.print(_AirDataRate, DEC); Serial.print(F("/"));  Serial.println(_AirDataRate, BIN);
 	Serial.print(F("OptionTrans (HEX/DEC/BIN)       : "));  Serial.print(_OptionTrans, HEX); Serial.print(F("/"));  Serial.print(_OptionTrans, DEC); Serial.print(F("/"));  Serial.println(_OptionTrans, BIN);
 	Serial.print(F("OptionPullup (HEX/DEC/BIN)      : "));  Serial.print(_OptionPullup, HEX); Serial.print(F("/"));  Serial.print(_OptionPullup, DEC); Serial.print(F("/"));  Serial.println(_OptionPullup, BIN);
@@ -703,15 +703,15 @@ bool EBYTE::ReadParameters() {
 
 			_Address =  (_AddressHigh << 8) | (_AddressLow);
 			_ParityBit = (_Speed & 0XC0) >> 6;
-			_UARTDataRate = (_Speed & 0X38) >> 3;
+			_UARTBaudRate = (_Speed & 0X38) >> 3;
 			_AirDataRate = _Speed & 0X07;
 			if (_TD != nullptr) {
 				_TD->print(F("EBYTE::ReadParameters._Address: "));
 				_TD->println(_Address);
 				_TD->print(F("EBYTE::ReadParameters._ParityBit: "));
 				_TD->println(_ParityBit);
-				_TD->print(F("EBYTE::ReadParameters._UARTDataRate: "));
-				_TD->println(_UARTDataRate);
+				_TD->print(F("EBYTE::ReadParameters._UARTBaudRate: "));
+				_TD->println(_UARTBaudRate);
 				_TD->print(F("EBYTE::ReadParameters._AirDataRate: "));
 				_TD->println(_AirDataRate);
 			}

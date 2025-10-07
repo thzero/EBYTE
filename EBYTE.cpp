@@ -73,7 +73,7 @@ Initialize the unit--basically this reads the modules parameters and stores the 
 for potential future module programming
 */
 
-bool EBYTE::init(Stream *s, uint8_t PIN_M0 = 4, uint8_t PIN_M1 = 5, uint8_t PIN_AUX = 6, Stream *td = nullptr, uint8_t Attempts = 5)
+bool EBYTE::init(Stream *s, uint8_t PIN_M0, uint8_t PIN_M1, uint8_t PIN_AUX, Stream *td, uint8_t Attempts)
 {
 	_s = s;
 	_M0 = PIN_M0;
